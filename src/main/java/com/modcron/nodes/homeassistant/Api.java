@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.modcron.nodes.homeassistant;
+
+import com.modcron.kit.CallFailed;
+import com.modcron.kit.KitAnswer;
+import com.modcron.kit.KitHttp;
+import com.modcron.kit.KitRequest;
+import com.modcron.kit.Why;
+import com.modcron.node.NodeError;
+import com.modcron.node.NodeHost;
+import com.modcron.node.TlsTrust;
+import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Home Assistant's REST API for one call of a node, through the kit's {@link KitHttp}, so the house
+ * rules hold: a call that changes something (a POST) is never sent again once it may have reached
+ * Home Assistant, answers are read under the node's working memory, errors are in words, and the
+ * token is blanked in every text. Made from the service's settings as they are at the call, so a
+ * token changed in the secrets store is used at once.
+ */
+final class Api implements AutoCloseable {
+  /** The service's name in errors and log lines. */
+  static final String SERVICE = "Home Assistant";
+
+  static final JsonMapper JSON = JsonMapper.builder().build();
+
+  private final KitHttp http;
+  private final String token;
+
+  private Api(KitHttp http, String token) {
+    this.http = http;
+    this.token = token;
+  }
+
+  /**
+   * The service a node names, with its secret filled in.
+   *
+   * @throws NodeError in words if there is none, or it has no usable address or token
+   */
+  static HomeAssistantInstance instance(NodeHost<?> host, String name) throws NodeError {
+    if (Support.blank(name)) {
+      throw new NodeError("Choose a Home Assistant service");
+    }
+    HomeAssistantInstance i = host.service(name, HomeAssistantInstance.class);
+    if (i == null) {
+      throw new NodeError("There is no Home Assistant service named '" + name + "'");
+    }
+    String bad = i.addressProblem();
+    if (bad != null) {
+      throw new NodeError(bad.replace("the Home Assistant service", "the Home Assistant service '" + name + "'"));
+    }
+    if (Support.blank(i.token())) {
+      throw new NodeError("The Home Assistant service '" + name + "' has no access token");
+    }
+    return i;
+  }
+
+  /** A client of the service for one message. Close it. */
+  static Api of(NodeHost<?> host, String name, int tries) throws NodeError {
+    HomeAssistantInstance i = instance(host, name);
+    String token = i.token().strip();
+    KitHttp.Builder b;
+    try {
+      b = i.unverified() ? KitHttp.of(host, i.base(), TlsTrust.UNVERIFIED) : KitHttp.of(host, i.base());
+    } catch (IllegalArgumentException e) {
+      throw new NodeError("The address of the Home Assistant service '" + name + "': " + Why.of(e));
+    }
+    b.service(SERVICE).secret(token).maxTries(tries).errorWords(Api::words);
+    return new Api(b.build(), token);
+  }
+
+  boolean simulating() {
+    return http.simulating();
+  }
+
+  String scrub(String text) {
+    return http.scrub(text);
+  }
+
+  JsonNode get(String path) throws NodeError {
+    try (KitAnswer a = http.send(KitRequest.get(path).bearer(token))) {
+      return a.json();
+    }
+  }
+
+  JsonNode post(String path, JsonNode body) throws NodeError {
+    KitRequest r = KitRequest.post(path).bearer(token);
+    if (body != null) {
+      r.json(body);
+    }
+    try (KitAnswer a = http.send(r)) {
+      return a.json();
+    } catch (CallFailed e) {
+      throw unreadable(e);
+    }
+  }
+
+  /**
+   * The request was sent, so a call that changes something may have been carried out even when
+   * its answer cannot be read (too large, not JSON): say so, and to check before sending it again.
+   */
+  private NodeError unreadable(CallFailed e) {
+    if ((e.kind() == CallFailed.Kind.TOO_LARGE || e.kind() == CallFailed.Kind.NOT_JSON)
+        && !e.mayHaveBeenCarriedOut()) {
+      return new NodeError(
+          e.getMessage()
+              + ". The request was sent, so it may have been carried out: check Home Assistant"
+              + " before sending it again",
+          e);
+    }
+    return e;
+  }
+
+  /** A POST whose answer is text (a rendered template). */
+  String postForText(String path, JsonNode body) throws NodeError {
+    try (KitAnswer a = http.send(KitRequest.post(path).bearer(token).json(body))) {
+      return a.text();
+    } catch (CallFailed e) {
+      throw unreadable(e);
+    }
+  }
+
+  /** The answer's words: Home Assistant's {@code message} when it gives one, else the text. */
+  static String words(int status, String answer) {
+    String d = description(answer);
+    return switch (status) {
+      case 401 ->
+          "Home Assistant did not accept the access token (401). Make a new long-lived access"
+              + " token in Home Assistant (your profile, Security) and put it in the Home"
+              + " Assistant service";
+      case 403 ->
+          "Home Assistant refused this (403)" + (d == null ? "" : ": " + d)
+              + ". The user the access token belongs to may not do it";
+      case 404 ->
+          "Home Assistant answered 404: " + (d == null ? "not found" : d)
+              + " (the entity, action or event is not there, or this address is not Home"
+              + " Assistant's REST API)";
+      default -> d == null ? null : "Home Assistant answered " + status + ": " + d;
+    };
+  }
+
+  /** Home Assistant's {@code message} in an error answer, or its plain text, cut; null if none. */
+  static String description(String answer) {
+    if (answer == null || answer.isBlank()) {
+      return null;
+    }
+    String s = answer.strip();
+    if (s.startsWith("{")) {
+      try {
+        String m = JSON.readTree(s).path("message").asString("").strip();
+        return m.isEmpty() ? null : Support.cut(m, 300);
+      } catch (RuntimeException notJson) {
+        return null;
+      }
+    }
+    return s.startsWith("<") ? null : Support.cut(s, 300);
+  }
+
+  static final Pattern PATH_WORD = Pattern.compile("[A-Za-z0-9_.:-]+");
+
+  @Override
+  public void close() {
+    http.close();
+  }
+}

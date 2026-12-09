@@ -184,7 +184,8 @@ class HomeAssistantTest {
   void aCallWhoseAnswerCannotBeReadSaysItMayHaveBeenCarriedOut() {
     try (NodeHarness h = Rig.node(ha, Map.of("action", "garbled.go")).start()) {
       String w = refusal(h, "{}");
-      assertThat(w).contains("may have been carried out: check Home Assistant before sending it again");
+      // the kit's words for a request that was sent and whose answer cannot be read
+      assertThat(w).contains("The POST request to Home Assistant was sent and may have been carried out; its answer could not be read").contains("check before sending it again");
       assertThat(ha.rest("POST", "/api/services/garbled/go")).hasSize(1);
     }
   }

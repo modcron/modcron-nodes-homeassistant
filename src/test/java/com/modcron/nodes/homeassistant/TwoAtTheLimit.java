@@ -3,6 +3,7 @@ package com.modcron.nodes.homeassistant;
 
 import com.modcron.kit.testing.SmallServer;
 import com.modcron.node.Field;
+import com.modcron.node.MemoryEstimate;
 import com.modcron.node.Message;
 import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
@@ -24,8 +25,8 @@ import tools.jackson.databind.node.ObjectNode;
  * <ul>
  *   <li>Home Assistant In hearing a burst of 30,000 state changes of 7,000 entities (more than it
  *       remembers and more than it holds back), with a rate limit of 30 s, so that only the first change of each entity is sent while the test runs;
- *   <li>the Home Assistant node's get states, answered with 1.2 MB of states (within what a node
- *       holds): it must give them all;
+ *   <li>the Home Assistant node's get states, answered with about 0.7 MB of states (within what a node
+ *       holds: {@link MemoryEstimate#jsonText} reserves 12 times their text): it must give them all;
  *   <li>the Home Assistant node's get states, answered with 12 MB (over the 10 MB an answer may
  *       have): it must be refused in words, not cut and not an exit.
  * </ul>
@@ -36,7 +37,10 @@ import tools.jackson.databind.node.ObjectNode;
 public final class TwoAtTheLimit {
   static final int ENTITIES = 7_000;
   static final int CHANGES = 30_000;
-  static final long MEDIUM = 1_200_000;
+  /** What a node reserves for one answer it holds as parsed JSON, besides another at its limit: about 0.7 MB of text at 12 times. */
+  static final long ANSWER_RESERVE = 8_000_000;
+  /** The answer's text that fits: what {@link MemoryEstimate#jsonText} reserves for it stays within {@link #ANSWER_RESERVE}. */
+  static final long MEDIUM = ANSWER_RESERVE / (MemoryEstimate.jsonText(1_000) - MemoryEstimate.jsonText(0)) * 1_000;
   static final long BIG = 12_000_000;
 
   private TwoAtTheLimit() {}
@@ -114,19 +118,20 @@ public final class TwoAtTheLimit {
             String said = a.payload().path("refused").asString();
             if (a.payload().path("node").asString().equals("big")) {
               bigSaid = "refused in words: " + said;
-              bigOk = said.contains("Home Assistant") && said.toLowerCase().contains("larger");
+              // refused in words by the node's 10 MB cap or, on this small server, first by the working memory (naming the node)
+              bigOk = said.contains("Home Assistant") && said.toLowerCase().contains("larger") || said.contains("get-big") && said.contains("of working memory");
             } else {
               mediumSaid = "refused: " + said;
             }
           } else if (a.payload().has("homeassistant")) {
             int n = a.payload().path("homeassistant").size();
             mediumSaid = n + " states";
-            mediumOk = n > 1000;
+            mediumOk = n > MEDIUM / 2_000;
           }
         }
         System.out.println("Home Assistant In sent " + messages + " messages for " + heard.size() + " of " + ENTITIES + " entities");
         System.out.println("The answer of 12 MB gave " + bigSaid);
-        System.out.println("The answer of 1.2 MB gave " + mediumSaid);
+        System.out.println("The answer of " + (MEDIUM / 1_000) + " KB gave " + mediumSaid);
         ok = heard.size() == ENTITIES && messages >= ENTITIES && bigOk && mediumOk;
       }
     }

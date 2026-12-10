@@ -164,7 +164,8 @@ public class HomeAssistant implements ProcessNode<HomeAssistant.Config> {
               showWhen = "operation=" + GET_STATES,
               help =
                   "Optional. Only these domains (light, sensor, switch ...). Home Assistant sends"
-                      + " every entity's state in one answer, up to 10 MB: a larger answer is an"
+                      + " every entity's state in one answer, up to 10 MB: a larger answer, or one"
+                      + " the server has no working memory for (about 1.2 MB on a 128 MB server), is an"
                       + " error in words, never a crash.")
           List<String> domains,
       @Field(

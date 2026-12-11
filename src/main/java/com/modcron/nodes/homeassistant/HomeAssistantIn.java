@@ -960,6 +960,11 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
    * before (every entity of a Home Assistant is too many to guess at). Several changes in the gap
    * are one, the latest. At most {@link #CATCH_UP_MAX} are sent; the rest are said in the node log.
    */
+  /** How long to wait before the next try of the catch-up read after this try (1, 2, ...) was refused for want of memory; null: no more tries. */
+  static Duration catchUpWait(int attempt) {
+    return attempt < CATCH_UP_TRIES ? Duration.ofSeconds(5L * attempt * attempt) : null;
+  }
+
   private void catchUp(Session s, int attempt) {
     TriggerHost<Config> h = host;
     Matcher m = matcher;
@@ -968,9 +973,10 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     try (Api api = Api.of(h, h.config().instance(), 1)) {
       all = api.get("/api/states", holding);
     } catch (Overloaded busy) {
-      if (attempt < CATCH_UP_TRIES && stillCurrent(s)) {
+      Duration wait = catchUpWait(attempt);
+      if (wait != null && stillCurrent(s)) {
         try {
-          Thread.sleep(Duration.ofSeconds(5L * attempt * attempt));
+          Thread.sleep(wait);
         } catch (InterruptedException stopping) {
           Thread.currentThread().interrupt();
           return;

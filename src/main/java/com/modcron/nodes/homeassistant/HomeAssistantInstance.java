@@ -37,7 +37,7 @@ public record HomeAssistantInstance(
             required = true,
             help =
                 "A long-lived access token from your Home Assistant profile (Security, Long-lived"
-                    + " access tokens, Create token). Kept in the secrets store; never shown"
+                    + " access tokens, Create token). Kept in the server's encrypted secrets file; never shown"
                     + " again, never written to a log line, an error or a Modcron message. A new"
                     + " token is used from the next connection or message on, with no reset.")
         String token,

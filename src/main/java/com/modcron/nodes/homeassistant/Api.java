@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * rules hold: a call that changes something (a POST) is never sent again once it may have reached
  * Home Assistant, answers are read under the node's working memory, errors are in words, and the
  * token is blanked in every text. Made from the service's settings as they are at the call, so a
- * token changed in the secrets store is used at once.
+ * token changed in the server's encrypted secrets file is used at once.
  */
 final class Api implements AutoCloseable {
   /** The service's name in errors and log lines. */

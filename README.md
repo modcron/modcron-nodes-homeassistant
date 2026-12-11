@@ -23,7 +23,7 @@ Make a **long-lived access token** in Home Assistant: your profile, *Security*, 
 | Field | Meaning |
 |---|---|
 | Address | `http://homeassistant.local:8123`, or `https://…`, with a path if a proxy serves Home Assistant under one. No user, password or query in it. The WebSocket address is made from it (`ws://…/api/websocket`). |
-| Access token | A secret field: kept in the secrets store, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next connection or message on, with no reset. |
+| Access token | A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next connection or message on, with no reset. |
 | Don't check the server's certificate | For an `https://` address whose certificate cannot be put among the server's trusted ones (self-signed). Anyone on the network path could then read or change what is sent, the token included; the draft check and the node log say so. |
 
 ## Home Assistant In

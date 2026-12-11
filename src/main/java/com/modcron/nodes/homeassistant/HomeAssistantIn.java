@@ -218,6 +218,9 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
   /** Working memory asked for what the node keeps (the entities it remembers and holds). */
   static final long LEASE_BYTES = 4L * 1024 * 1024;
 
+  /** Tries at the catch-up read of the states when the server has no working memory for it now (waits of 5, 20, 45 s). */
+  static final int CATCH_UP_TRIES = 4;
+
   /** Node context key of the stamps of the last changes sent: {"entities": {id: hash}}. */
   static final String SENT_KEY = "homeassistant.sent";
 
@@ -704,7 +707,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     boolean again = everListened;
     everListened = true;
     if (again && matcher.states) {
-      later(() -> catchUp(s));
+      later(() -> catchUp(s, 1));
     }
     host.log().info("Listening to Home Assistant" + (s.haVersion.isEmpty() ? "" : " " + s.haVersion)
         + (listenFor(host.config()).equals(STATE_CHANGES) ? " for state changes" : " for " + host.config().eventType().strip() + " events"));
@@ -957,12 +960,29 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
    * before (every entity of a Home Assistant is too many to guess at). Several changes in the gap
    * are one, the latest. At most {@link #CATCH_UP_MAX} are sent; the rest are said in the node log.
    */
-  private void catchUp(Session s) {
+  private void catchUp(Session s, int attempt) {
     TriggerHost<Config> h = host;
     Matcher m = matcher;
     JsonNode all;
+    boolean holding = canHold; // while the node holds its own working memory the read never waits for more
     try (Api api = Api.of(h, h.config().instance(), 1)) {
-      all = api.get("/api/states");
+      all = api.get("/api/states", holding);
+    } catch (Overloaded busy) {
+      if (attempt < CATCH_UP_TRIES && stillCurrent(s)) {
+        try {
+          Thread.sleep(Duration.ofSeconds(5L * attempt * attempt));
+        } catch (InterruptedException stopping) {
+          Thread.currentThread().interrupt();
+          return;
+        }
+        if (stillCurrent(s)) {
+          catchUp(s, attempt + 1);
+        }
+        return;
+      }
+      h.log().warn("Could not read the current states after reconnecting (the server has no working memory for them: "
+          + Why.of(busy) + "; tried " + attempt + " times), so changes during the gap may be missing");
+      return;
     } catch (com.modcron.node.NodeError e) {
       h.log().warn("Could not read the current states after reconnecting, so changes during the gap may be missing: " + Why.of(e));
       return;

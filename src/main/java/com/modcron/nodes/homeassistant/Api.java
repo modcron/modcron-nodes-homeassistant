@@ -80,7 +80,19 @@ final class Api implements AutoCloseable {
   }
 
   JsonNode get(String path) throws NodeError {
-    try (KitAnswer a = http.send(KitRequest.get(path).bearer(token))) {
+    return get(path, false);
+  }
+
+  /**
+   * A read; {@code holding}: the caller holds working memory of its own, so reading the answer never
+   * waits for more (refused at once as {@code Overloaded}).
+   */
+  JsonNode get(String path, boolean holding) throws NodeError {
+    KitRequest r = KitRequest.get(path).bearer(token);
+    if (holding) {
+      r.holding();
+    }
+    try (KitAnswer a = http.send(r)) {
       return a.json();
     }
   }

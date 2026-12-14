@@ -333,6 +333,9 @@ final class StandInHa implements AutoCloseable {
     }
   }
 
+  /** The most a frame from the node under test may carry: no test sends more. */
+  private static final long MOST_FRAME_BYTES = 1L << 20;
+
   /** Reads one frame from a client (masked); returns its text, null at a close. */
   private static String readFrame(InputStream in, Ws ws) throws IOException {
     while (true) {
@@ -347,12 +350,21 @@ final class StandInHa implements AutoCloseable {
       int opcode = b0 & 0x0f;
       long len = b1 & 0x7f;
       if (len == 126) {
-        len = (in.read() << 8) | in.read();
+        int hi = in.read();
+        int lo = in.read();
+        if (hi < 0 || lo < 0) {
+          return null;
+        }
+        len = (hi << 8) | lo;
       } else if (len == 127) {
         len = 0;
-        for (int i = 0; i < 8; i++) {
-          len = (len << 8) | in.read();
+        for (int i = 0; i < 8 && len >= 0; i++) {
+          int next = in.read();
+          len = next < 0 ? -1 : (len << 8) | next;
         }
+      }
+      if (len < 0 || len > MOST_FRAME_BYTES) {
+        return null; // the stream ended inside the header, or a length no test sends
       }
       byte[] mask = new byte[4];
       boolean masked = (b1 & 0x80) != 0;

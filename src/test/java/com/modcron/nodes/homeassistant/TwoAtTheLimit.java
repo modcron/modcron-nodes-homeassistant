@@ -78,7 +78,7 @@ public final class TwoAtTheLimit {
       medium.statesBytes = MEDIUM;
       try (SmallServer server =
           SmallServer.start(HomeAssistantIn.class, HomeAssistant.class, HomeAssistantInstance.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("feed", Rig.instance(feed));
         server.service("medium", Rig.instance(medium));
         server.service("big", Rig.instance(big));

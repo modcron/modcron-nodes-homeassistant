@@ -52,7 +52,8 @@ final class Api implements AutoCloseable {
       throw new NodeError(bad.replace("the Home Assistant service", "the Home Assistant service '" + name + "'"));
     }
     if (Support.blank(i.token())) {
-      throw new NodeError("The Home Assistant service '" + name + "' has no access token");
+      throw new com.modcron.kit.NotSetUp(
+          "Home Assistant is not set up yet: the service '" + name + "' needs its access token.");
     }
     return i;
   }

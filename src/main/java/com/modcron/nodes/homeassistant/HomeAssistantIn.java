@@ -262,6 +262,8 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
   private long sessions; // guarded by lock
   private Session current; // guarded by lock
   private boolean stopped; // guarded by lock
+  private int notSetUpTries; // guarded by lock
+  private volatile boolean statusSaid;
   private Instant reconnectAt; // guarded by lock; null: no try waits
   private Instant listeningSince; // guarded by lock
   private boolean everListened; // guarded by lock: a later subscription is a reconnect
@@ -320,7 +322,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
         }
       }
       if (c.sendWhen() != null && !List.of(STATE, STATE_OR_ATTRIBUTES).contains(c.sendWhen())) {
-        problems.add(Problem.error("sendWhen", "Choose state or state or attributes."));
+        problems.add(Problem.error("sendWhen", "Send when is 'state' or 'state or attributes'."));
       }
       if (c.minSeconds() != null && (c.minSeconds() < 0 || c.minSeconds() > 3600)) {
         problems.add(Problem.error("minSeconds", "From 0 to 3600 seconds."));
@@ -529,6 +531,25 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
           r.close();
         }
       }
+    } catch (com.modcron.kit.NotSetUp waiting) {
+      // waiting for a person, nothing is wrong: the node's status says so, no alarm, no counting
+      Registration r;
+      synchronized (lock) {
+        if (s.dead || stopped) {
+          return;
+        }
+        s.dead = true;
+        r = s.registration;
+        if (current == s) {
+          current = null;
+        }
+        reconnectAt = host.now().plusSeconds(Math.min(60, 5L << Math.min(notSetUpTries++, 4)));
+      }
+      host.statusText(waiting.getMessage());
+      statusSaid = true;
+      if (r != null) {
+        r.close();
+      }
     } catch (Exception e) {
       String why = Support.withoutAddresses(Why.of(e));
       h.log().warn("Cannot connect to Home Assistant: " + why);
@@ -704,6 +725,11 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     s.stageEnds = null;
     listeningSince = host.now();
     refusalsInRow = 0;
+    notSetUpTries = 0;
+    if (statusSaid) {
+      statusSaid = false;
+      host.statusText(null); // it is set up now
+    }
     boolean again = everListened;
     everListened = true;
     if (again && matcher.states) {

@@ -39,6 +39,23 @@ class HomeAssistantInTest {
   }
 
   @Test
+  void aServiceWithNoAccessTokenYetIsNotSetUpYetInTheStatusNoAlarmAndListensOnceItHasOne() {
+    NodeHarness.Builder b =
+        Rig.in(ha, Map.of("entities", List.of("light.kitchen"))).service("ha", new HomeAssistantInstance(ha.url(), "", false));
+    try (NodeHarness h = b.start()) {
+      Rig.until("the status", () -> h.report().statusText() != null);
+      assertThat(h.report().statusText()).isEqualTo("Home Assistant is not set up yet: the service 'ha' needs its access token.");
+      assertThat(h.alarm()).isNull();
+      assertThat(h.report().crashes()).isZero();
+      b.service("ha", Rig.instance(ha));
+      h.advance(Duration.ofSeconds(5)); // the first wait before the next look
+      Rig.listening(ha, 1);
+      assertThat(h.report().statusText()).isNull();
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
   void aStateChangeBecomesOneMessageWithEverythingAboutIt() {
     try (NodeHarness h = Rig.in(ha, Map.of("entities", List.of("light.kitchen"))).start()) {
       Rig.listening(ha, 1);
@@ -511,6 +528,8 @@ class HomeAssistantInTest {
     assertThat(in.validate(bad, null)).extracting(p -> p.message()).anyMatch(m -> m.contains("is not an entity id")).anyMatch(m -> m.contains("From 0 to 3600"));
     var noType = new HomeAssistantIn.Config("ha", "events", null, null, null, null, null, null, null, " ", null);
     assertThat(in.validate(noType, null)).extracting(p -> p.message()).contains("Give the type of event to hear.");
+    var oddWhen = new HomeAssistantIn.Config("ha", "state changes", List.of("light.*"), "sometimes", null, null, null, null, 1, null, null);
+    assertThat(in.validate(oddWhen, null)).extracting(p -> p.message()).containsExactly("Send when is 'state' or 'state or attributes'.");
     var fine = new HomeAssistantIn.Config("ha", "state changes", List.of("light.*"), "state", null, null, null, null, 1, null, null);
     assertThat(in.validate(fine, null)).isEmpty();
   }

@@ -185,7 +185,7 @@ class HomeAssistantTest {
     try (NodeHarness h = Rig.node(ha, Map.of("action", "garbled.go")).start()) {
       String w = refusal(h, "{}");
       // the kit's words for a request that was sent and whose answer cannot be read
-      assertThat(w).contains("The POST request to Home Assistant was sent and may have been carried out; its answer could not be read").contains("check before sending it again");
+      assertThat(w).contains("The request to Home Assistant was sent and may have been carried out; its answer could not be read").contains("check before sending it again");
       assertThat(ha.rest("POST", "/api/services/garbled/go")).hasSize(1);
     }
   }
@@ -233,7 +233,7 @@ class HomeAssistantTest {
     }
     try (NodeHarness h = NodeHarness.of(HomeAssistant.class).config(Map.of("instance", "ha", "operation", "get state", "entity", "light.hall"))
         .service("ha", new HomeAssistantInstance(ha.url(), " ", false)).start()) {
-      assertThat(refusal(h, "{}")).isEqualTo("The Home Assistant service 'ha' has no access token");
+      assertThat(refusal(h, "{}")).isEqualTo("Home Assistant is not set up yet: the service 'ha' needs its access token.");
     }
   }
 

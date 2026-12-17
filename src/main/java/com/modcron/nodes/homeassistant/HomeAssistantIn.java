@@ -49,7 +49,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "home-assistant-in",
     name = "Home Assistant In",
-    category = "homeassistant",
+    category = "home-assistant",
     icon = "home",
     takesOutsideInput = true,
     description =

@@ -37,7 +37,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("home-assistant-in", "home-assistant");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("homeassistant");
+      assertThat(t.category()).as(t.id()).isEqualTo("home-assistant");
       assertThat(t.icon()).as(t.id()).isEqualTo("home");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against a real Home Assistant");
       var instance = t.fields().stream().filter(f -> f.name().equals("instance")).findFirst().orElseThrow();

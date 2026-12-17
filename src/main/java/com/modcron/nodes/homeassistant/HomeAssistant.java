@@ -28,7 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "home-assistant",
     name = "Home Assistant",
-    category = "homeassistant",
+    category = "home-assistant",
     icon = "home",
     simulateSafe = true,
     description =

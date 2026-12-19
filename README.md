@@ -69,10 +69,10 @@ A busy Home Assistant can change one entity many times a second (a power meter, 
 Home Assistant In keeps a few small things, bounded whatever Home Assistant does:
 
 - the **last 15,000 entities heard** (the least recently heard are forgotten: their next change is sent at once, as for any entity quiet for the window), each with a time stamp, to tell a repeat from a new change;
-- **at most 1,000 state changes held back, 512 KiB of text in all**. A change that finds no room is dropped and counted in the node log (the first 10, then every hundredth);
+- **at most 1,000 state changes held back, 512 KB of text in all**. A change that finds no room is dropped and counted in the node log (the first 10, then every hundredth);
 - the last 1,024 events, to tell a repeat from a new event.
 
-It asks the server for 4 MiB of working memory for this when it starts. If the server has none to give, it says so in the node log and holds nothing back: each change is then sent at its turn or dropped.
+It asks the server for 4 MB of working memory for this when it starts. If the server has none to give, it says so in the node log and holds nothing back: each change is then sent at its turn or dropped.
 
 ### When the connection is lost
 
@@ -91,7 +91,7 @@ It asks the server for 4 MiB of working memory for this when it starts. If the s
 |---|---|
 | **call action** | Runs an action (what Home Assistant used to call a *service*): *Action* (`light.turn_on`), the *Entities*, *Areas* and *Devices* it is for, and *Data* (a JSON object). The result is the list of states the action changed. With *Return response* the result is `{changed_states, service_response}`, for the actions that answer (`weather.get_forecasts`, `calendar.get_events`). Entity ids in *Data* (`entity_id`) or in *Entities*, not both. |
 | **get state** | One entity's state, attributes, times and context. An entity Home Assistant does not know: "Home Assistant has no entity 'sensor.nope'". |
-| **get states** | Every entity's state, or those matching *Entities* (ids or patterns) and *Domains*. Home Assistant gives all states in one answer, **up to 10 MB**, if the server has the working memory for it: a parsed answer takes about 12 times its text, so on a 128 MB server (16 MiB of working memory for a node) about 1.2 MB of answer fits alone, and less while Home Assistant In or another node holds memory. On a 128 MB server the working memory refuses a big answer before the node's own 10 MB cap does. A larger answer is an error in words (the answer is read under the server's working memory, so it is a refusal, never a crash). |
+| **get states** | Every entity's state, or those matching *Entities* (ids or patterns) and *Domains*. Home Assistant gives all states in one answer, **up to 10 MB**, if the server has the working memory for it: a parsed answer takes about 12 times its text, so on a 128 MB server (16 MB of working memory for a node) about 1.2 MB of answer fits alone, and less while Home Assistant In or another node holds memory. On a 128 MB server the working memory refuses a big answer before the node's own 10 MB cap does. A larger answer is an error in words (the answer is read under the server's working memory, so it is a refusal, never a crash). |
 | **fire event** | Puts an event on the event bus: *Event type* and *Data*. |
 | **render template** | Has Home Assistant render a Jinja template: `{{ states('sensor.temp') | float }}`. **The template is Home Assistant's, not a Modcron path:** Modcron fills nothing into it. Give values through *Variables* (a JSON object, whose own `{{path}}` texts Modcron fills in). *Result as JSON* reads the rendered text as JSON (use `| tojson`). |
 

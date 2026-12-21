@@ -57,6 +57,18 @@ class CatalogueTest {
   }
 
   @Test
+  void theDomainsHelpQuotesNoAnswerCapAndNoSmallServerFigure() {
+    NodeTypeInfo n = load().stream().filter(t -> t.id().equals("home-assistant")).findFirst().orElseThrow();
+    var domains = n.fields().stream().filter(f -> f.name().equals("domains")).findFirst().orElseThrow();
+    assertThat(domains.help())
+        .contains("depends on the server's memory and on what else it holds")
+        .contains("the node gives an error in words")
+        .doesNotContain("10 MB")
+        .doesNotContain("128 MB")
+        .doesNotContain("up to");
+  }
+
+  @Test
   void theTemplateFieldIsNotAModcronTemplate() {
     NodeTypeInfo n = load().stream().filter(t -> t.id().equals("home-assistant")).findFirst().orElseThrow();
     var template = n.fields().stream().filter(f -> f.name().equals("template")).findFirst().orElseThrow();

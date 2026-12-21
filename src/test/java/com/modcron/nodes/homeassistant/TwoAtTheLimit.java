@@ -136,8 +136,9 @@ public final class TwoAtTheLimit {
             String words = a.payload().path("refused").asString();
             said.put(name, "refused in words: " + words);
             boolean mustGive = gets.stream().anyMatch(g -> g.name().equals(name) && g.mustGive());
-            // words that say what is wrong, and no exit: a refusal is as good as an answer where the share cannot hold it
-            fine.put(name, !mustGive && !words.isBlank() && !words.contains("OutOfMemory"));
+            // words that say what is wrong and name the working memory: a refusal is as good as an answer where the
+            // share cannot hold it, but never a fixed size cap ("larger than ...") and never an exit
+            fine.put(name, !mustGive && words.contains("working memory") && !words.contains("larger than") && !words.contains("OutOfMemory"));
           } else if (a.payload().has("homeassistant")) {
             // the answer's size says which get it was
             int n = a.payload().path("homeassistant").size();

@@ -979,6 +979,11 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
+  /** How long to wait before the next try of the catch-up read after this try (1, 2, ...) was refused for want of memory; null: no more tries. */
+  static Duration catchUpWait(int attempt) {
+    return attempt < CATCH_UP_TRIES ? Duration.ofSeconds(5L * attempt * attempt) : null;
+  }
+
   /**
    * After a reconnect: Home Assistant does not replay what happened while the connection was down,
    * so the current states are read and those that differ from the last one sent are sent, marked
@@ -986,11 +991,6 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
    * before (every entity of a Home Assistant is too many to guess at). Several changes in the gap
    * are one, the latest. At most {@link #CATCH_UP_MAX} are sent; the rest are said in the node log.
    */
-  /** How long to wait before the next try of the catch-up read after this try (1, 2, ...) was refused for want of memory; null: no more tries. */
-  static Duration catchUpWait(int attempt) {
-    return attempt < CATCH_UP_TRIES ? Duration.ofSeconds(5L * attempt * attempt) : null;
-  }
-
   private void catchUp(Session s, int attempt) {
     TriggerHost<Config> h = host;
     Matcher m = matcher;

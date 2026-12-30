@@ -26,6 +26,13 @@ final class Api implements AutoCloseable {
 
   static final JsonMapper JSON = JsonMapper.builder().build();
 
+  /**
+   * Measured on a 512 MB server: a single answer up to 75 MB was delivered 3 of 3; 60 MB leaves room
+   * for other work. The parser's working copy of a long text is not counted, so a larger answer could
+   * end the server.
+   */
+  static final long ANSWER_STOP_BYTES = 60L * 1024 * 1024;
+
   private final KitHttp http;
   private final String token;
 
@@ -68,7 +75,7 @@ final class Api implements AutoCloseable {
     } catch (IllegalArgumentException e) {
       throw new NodeError("The address of the Home Assistant service '" + name + "': " + Why.of(e));
     }
-    b.service(SERVICE).secret(token).maxTries(tries).errorWords(Api::words);
+    b.service(SERVICE).secret(token).maxTries(tries).errorWords(Api::words).answerCap(ANSWER_STOP_BYTES);
     return new Api(b.build(), token);
   }
 

@@ -29,8 +29,8 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>the Home Assistant node's get states, answered with a few states, just under what the share
  *       holds: at 512 MB it must give them all;
  *   <li>at 512 MB also one near what the share holds alone, and one far over it (12 MB): each is given
- *       whole or refused in words, never cut and never an exit. The kit has no fixed answer cap, so there
- *       is no size at which the answer is refused whatever the memory.
+ *       whole or refused in words, never cut and never an exit. Both are under the node's answer stop,
+ *       so only the memory may refuse them.
  * </ul>
  *
  * Prints what arrived; exits 0 when every entity was heard from, the answers just under the share

@@ -314,7 +314,16 @@ public class HomeAssistant implements ProcessNode<HomeAssistant.Config> {
         }
       }
     }
-    JsonNode all = api.get("/api/states");
+    JsonNode all;
+    try {
+      all = api.get("/api/states");
+    } catch (CallFailed e) {
+      if (e.kind() == CallFailed.Kind.TOO_LARGE) {
+        throw new NodeError(
+            e.getMessage() + ". Use get state for single entities, or render template to pick out only what you need.", e);
+      }
+      throw e;
+    }
     if (!glob.any() && domains.isEmpty()) {
       return all;
     }

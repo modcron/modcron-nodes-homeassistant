@@ -231,6 +231,7 @@
               <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
               <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
               <Modcron-Plugin-Repository>modcron/modcron-nodes-homeassistant</Modcron-Plugin-Repository>
+              <Modcron-Kit>43bb427f30f63054017acdbe50b49da5624f9747</Modcron-Kit>
             </manifestEntries>
           </archive>
         </configuration>

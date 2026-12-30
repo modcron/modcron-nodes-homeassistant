@@ -33,7 +33,7 @@ final class Rig {
     return NodeHarness.of(HomeAssistant.class).config(c).service("ha", instance(ha));
   }
 
-  /** Waits, in real time, until done; at most 20 s. */
+  /** Waits, in real time, until done. The bound only says that it happens at all. */
   static void until(String what, BooleanSupplier done) {
     until(what, done, null);
   }
@@ -46,6 +46,12 @@ final class Rig {
       }
       sleep(10);
     }
+  }
+
+  /** Waits until the node has raised an alarm, and gives its words. */
+  static String alarm(NodeHarness h) {
+    until("an alarm", () -> h.alarm() != null);
+    return h.alarm().text();
   }
 
   /**

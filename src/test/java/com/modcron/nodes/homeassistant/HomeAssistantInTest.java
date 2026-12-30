@@ -48,9 +48,12 @@ class HomeAssistantInTest {
       assertThat(h.alarm()).isNull();
       assertThat(h.report().crashes()).isZero();
       b.service("ha", Rig.instance(ha));
-      h.advance(Duration.ofSeconds(5)); // the first wait before the next look
+      // the first wait before the next look
+      h.advance(Duration.ofSeconds(5));
       Rig.listening(ha, 1);
-      assertThat(h.report().statusText()).isNull();
+      // the stand-in has the subscription before the node has its answer
+      Rig.heard(h, ha);
+      Rig.until("the status is cleared", () -> h.report().statusText() == null);
       assertThat(h.alarm()).isNull();
     }
   }
@@ -250,7 +253,7 @@ class HomeAssistantInTest {
       assertThat(h.log()).anyMatch(l -> l.contains("connecting again in 1 s"));
       assertThat(ha.subscribed()).isEmpty();
       h.advance(Duration.ofSeconds(2));
-      Rig.listening(ha, 1); // signed in and subscribed again
+      Rig.listening(ha, 1); // signed in too
       assertThat(ha.allWs).hasSize(2);
       assertThat(ha.allWs.get(1).received.get(0)).contains("\"type\":\"auth\"");
       // Home Assistant sends the last change again (a replay): it is not sent twice
@@ -278,14 +281,17 @@ class HomeAssistantInTest {
       assertThat(h.alarm()).isNull();
       h.advance(Duration.ofSeconds(2));
       Rig.until("the third", () -> h.log().stream().anyMatch(l -> l.contains("connecting again in 4 s")));
-      var a = h.awaitAlarm();
-      assertThat(a.text()).startsWith("Not connected since ").contains("Trying again in 4 s (attempt 3)");
-      assertThat(a.text()).doesNotContain(StandInHa.TOKEN).doesNotContain("api/websocket");
+      String a = Rig.alarm(h);
+      assertThat(a).startsWith("Not connected since ").contains("Trying again in 4 s (attempt 3)");
+      assertThat(a).doesNotContain(StandInHa.TOKEN).doesNotContain("api/websocket");
       ha.refuseConnections = false;
       h.advance(Duration.ofSeconds(4));
       Rig.listening(ha, 1);
+      // the 30 s count from when the node has its answer
+      Rig.heard(h, ha);
+      h.advance(Duration.ofSeconds(29));
       assertThat(h.alarm()).isNotNull(); // not yet: it must hold for 30 s
-      h.advance(Duration.ofSeconds(31));
+      h.advance(Duration.ofSeconds(2));
       Rig.until("the alarm ends", () -> h.alarm() == null);
     }
   }
@@ -294,6 +300,7 @@ class HomeAssistantInTest {
   void aSilentConnectionIsFoundByAPingAndMadeAgain() {
     try (NodeHarness h = Rig.in(ha, Map.of("entities", List.of("light.a"))).start()) {
       Rig.listening(ha, 1);
+      Rig.heard(h, ha);
       StandInHa.Ws ws = ha.allWs.getFirst();
       ws.silent = true; // it reads and answers nothing from now on
       h.advance(Duration.ofSeconds(31)); // after 30 s of nothing: a ping
@@ -322,15 +329,17 @@ class HomeAssistantInTest {
   void aRefusedTokenIsSaidInWordsAtOnceAndAskedAgainSlowlyWithoutEverCrashing() {
     ha.token = "something-else";
     try (NodeHarness h = Rig.in(ha, Map.of("entities", List.of("light.a"))).start()) {
-      var a = h.awaitAlarm();
-      assertThat(a.text()).contains("Home Assistant refused the access token").contains("Invalid access token or password").contains("put it in the Home Assistant service").contains("Trying again in 5 s");
-      assertThat(a.text()).doesNotContain(StandInHa.TOKEN);
+      String first = Rig.alarm(h);
+      assertThat(first).contains("Home Assistant refused the access token").contains("Invalid access token or password").contains("put it in the Home Assistant service").contains("Trying again in 5 s");
+      assertThat(first).doesNotContain(StandInHa.TOKEN);
       int[] waits = {5, 10, 20, 40, 80, 160, 300, 300};
       for (int i = 0; i < waits.length - 1; i++) {
         int connections = ha.allWs.size();
-        h.advance(Duration.ofSeconds(waits[i]));
         int expected = connections + 1;
-        Rig.until("another try", () -> ha.allWs.size() == expected && h.alarm() != null && h.alarm().text().contains("Trying again in " + waits[Math.min(expected - 1, waits.length - 1)] + " s"));
+        h.advance(Duration.ofSeconds(waits[i]));
+        Rig.until("another try", () -> ha.allWs.size() == expected);
+        String next = "Trying again in " + waits[Math.min(expected - 1, waits.length - 1)] + " s";
+        Rig.until(next, () -> h.alarm() != null && h.alarm().text().contains(next), () -> (h.alarm() == null ? "no alarm" : h.alarm().text()) + " | " + h.log());
       }
       assertThat(h.report().crashes()).isZero();
       assertThat(h.log()).anyMatch(l -> l.contains("Home Assistant did not accept the access token") && l.contains("refused 1 time in a row"));
@@ -341,7 +350,7 @@ class HomeAssistantInTest {
   void aNewTokenInTheServiceIsUsedOnTheNextTry() {
     ha.token = "something-else";
     try (NodeHarness h = Rig.in(ha, Map.of("entities", List.of("light.a"))).start()) {
-      h.awaitAlarm();
+      Rig.alarm(h);
       ha.token = StandInHa.TOKEN; // Home Assistant now accepts the one the service holds
       h.advance(Duration.ofSeconds(5));
       Rig.listening(ha, 1);

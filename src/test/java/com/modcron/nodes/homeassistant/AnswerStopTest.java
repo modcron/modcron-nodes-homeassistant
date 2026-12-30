@@ -19,7 +19,7 @@ class AnswerStopTest {
       ha.statesBytes = Api.ANSWER_STOP_BYTES + 1024 * 1024;
       try (NodeHarness h = Rig.node(ha, Map.of("operation", "get states")).start()) {
         h.send("{}");
-        assertThat(h.nextError().error().what()).contains("is larger than " + (Api.ANSWER_STOP_BYTES >> 20) + " MB, the most this node reads");
+        assertThat(h.nextError().error().what()).contains("is larger than 60 MB, the most this node reads");
       }
     }
   }

@@ -116,7 +116,7 @@ final class StandInHa implements AutoCloseable {
     return "http://127.0.0.1:" + server.getLocalPort();
   }
 
-  // ------------------------------------------------------------------ what a test can do
+  // what a test can do
 
   /** The open WebSocket connections that have subscribed. */
   List<Ws> subscribed() {
@@ -196,7 +196,7 @@ final class StandInHa implements AutoCloseable {
     return seen.stream().filter(s -> s.method().equals(method) && s.path().startsWith(pathStart)).toList();
   }
 
-  // ------------------------------------------------------------------ the server
+  // the server
 
   private void accept() {
     while (!closed) {
@@ -264,7 +264,7 @@ final class StandInHa implements AutoCloseable {
     return null;
   }
 
-  // ------------------------------------------------------------------ WebSocket
+  // WebSocket
 
   private void webSocket(Socket s, String path, Map<String, String> h) throws IOException {
     if (!path.endsWith("/api/websocket")) {
@@ -396,7 +396,7 @@ final class StandInHa implements AutoCloseable {
     }
   }
 
-  // ------------------------------------------------------------------ REST
+  // REST
 
   private void rest(Socket s, String method, String target, Map<String, String> h) throws IOException {
     int length = h.containsKey("content-length") ? Integer.parseInt(h.get("content-length")) : 0;

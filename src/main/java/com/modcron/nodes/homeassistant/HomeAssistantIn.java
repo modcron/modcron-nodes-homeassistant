@@ -189,7 +189,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
                       + " name and value, such as domain and light. Compared as text.")
           Map<String, String> eventData) {}
 
-  // ----------------------------------------------------------------- timing and bounds
+  // timing and bounds
 
   /** How often the clock ticks. */
   static final Duration TICK = Duration.ofMillis(250);
@@ -232,7 +232,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
   /** Dropped changes logged one by one before only some are. */
   private static final int LOGGED = 10;
 
-  // ----------------------------------------------------------------- state
+  // state
 
   private enum Stage {
     CONNECTING,
@@ -300,7 +300,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
   private volatile TriggerHost<Config> host;
   private volatile Matcher matcher;
 
-  // ----------------------------------------------------------------- the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -370,7 +370,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     return i != null && i.unverified();
   }
 
-  // ----------------------------------------------------------------- start and stop
+  // start and stop
 
   @Override
   public void start(TriggerHost<Config> h) {
@@ -498,7 +498,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
-  // ----------------------------------------------------------------- connecting
+  // connecting
 
   /** Opens a connection: reads the service now, so a new token is used from here on. */
   private void connect() {
@@ -616,7 +616,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
-  // ----------------------------------------------------------------- the conversation
+  // the conversation
 
   private void frame(Session s, String text) {
     JsonNode m;
@@ -744,7 +744,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     Thread.ofVirtual().start(r);
   }
 
-  // ----------------------------------------------------------------- trouble
+  // trouble
 
   /** The connection is gone or never was: try again after the wait. */
   private void lost(Session s, String why) {
@@ -899,7 +899,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
-  // ----------------------------------------------------------------- the clock
+  // the clock
 
   private void tick() {
     Instant now = host.now();
@@ -971,7 +971,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
-  // ----------------------------------------------------------------- after a gap
+  // after a gap
 
   private boolean stillCurrent(Session s) {
     synchronized (lock) {
@@ -1075,7 +1075,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     }
   }
 
-  // ----------------------------------------------------------------- what arrives
+  // what arrives
 
   /** The filters of a config, read once. */
   private static final class Matcher {
@@ -1279,7 +1279,7 @@ public class HomeAssistantIn implements TriggerNode<HomeAssistantIn.Config> {
     return o;
   }
 
-  // ----------------------------------------------------------------- the flow
+  // the flow
 
   /** Whether the flow took the message. */
   private boolean emit(ObjectNode payload) {

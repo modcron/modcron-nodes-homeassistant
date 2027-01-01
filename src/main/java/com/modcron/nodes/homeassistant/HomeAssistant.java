@@ -234,7 +234,7 @@ public class HomeAssistant implements ProcessNode<HomeAssistant.Config> {
     return Outputs.to("out", Support.write(in, c.resultPath(), result));
   }
 
-  // ---------------------------------------------------------------- operations
+  // operations
 
   private JsonNode callAction(Message in, Config c, Api api) throws NodeError {
     String action = Support.required(c.action(), in, "action to call");
@@ -393,7 +393,7 @@ public class HomeAssistant implements ProcessNode<HomeAssistant.Config> {
     return r;
   }
 
-  // ---------------------------------------------------------------- the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
